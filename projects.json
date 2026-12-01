@@ -2,7 +2,8 @@
   "name": "Maximiliano (Max) Sanchez",
   "headline": "Economics student at Florida State University",
   "pitch": "I'm interested in behavioral economics, AI and human decision-making, and fintech. Most of what I build sits where economics meets data: how people make choices, and how tools, including AI, change those choices.",
-  "photo": "images/headshot.jpg",
+  "intro": "I'm an economics student at Florida State University, with a minor in psychology, from Cali, Colombia. I'm interested in behavioral economics, AI and human decision-making, and fintech. My research usually starts from a claim that's spreading online: I trace it back to the papers and data, write up what holds and what doesn't, and build a small model so anyone can test the idea.",
+  "photo": "images/portrait-verona-tall.jpg",
   "links": [
     {
       "label": "LinkedIn",
@@ -29,7 +30,7 @@
   "skills": [
     {
       "name": "Data and code",
-      "detail": "Python, SQLite, Streamlit, advanced Excel, statistics"
+      "detail": "Python, SQLite, Streamlit, advanced Excel, statistics, LLM APIs"
     },
     {
       "name": "AI and tools",
@@ -45,7 +46,7 @@
     },
     {
       "name": "Currently learning",
-      "detail": "R and Stata, working with LLM APIs"
+      "detail": "R and Stata"
     },
     {
       "name": "Languages",
@@ -74,24 +75,9 @@
         "Led the initial client consultation for a German manufacturer under CAPA's Pre-Market Check Panama service",
         "Produce the chamber's newsletter (Spanish and German editions) and its LinkedIn content"
       ],
-      "gallery": []
-    },
-    {
-      "id": "aiesec",
-      "org": "AIESEC · H-Farm International School",
-      "role": "Digital Educator, AIESEC Global Volunteer",
-      "when": "Jun – Jul 2026",
-      "image": "images/exp-aiesec.svg",
-      "summary": "Designed and taught a VR and AI curriculum for students ages 11–14 in Treviso, Italy.",
-      "detail": [
-        "Through AIESEC, I designed and taught a VR and AI curriculum at H-Farm International School in Treviso, Italy, for international students ages 11–14."
-      ],
-      "bullets": [
-        "Covered 3D game design in Unity and applied AI (image generation, graphic design)",
-        "Selected for AIESEC's competitive Scale Up! program (UN SDG 17), one of a small cohort placed abroad to lead technical programming for a partner school",
-        "Coordinated curriculum delivery with program staff in a multinational team"
-      ],
-      "gallery": []
+      "gallery": [
+        "images/exp/capa-chamber.jpg"
+      ]
     },
     {
       "id": "tapreview",
@@ -108,6 +94,26 @@
         "Built my own outreach CRM in Python and SQLite to run daily prospecting"
       ],
       "gallery": []
+    },
+    {
+      "id": "aiesec",
+      "org": "AIESEC · H-Farm International School",
+      "role": "Digital Educator, AIESEC Global Volunteer",
+      "when": "Jun – Jul 2026",
+      "image": "images/exp-aiesec.svg",
+      "summary": "Designed a VR and AI curriculum and taught it to 60 students ages 11–14 in Treviso, Italy.",
+      "detail": [
+        "Through AIESEC, I designed a VR and AI curriculum at H-Farm International School in Treviso, Italy, and taught it to 60 students ages 11–14 in a 400-student international summer camp."
+      ],
+      "bullets": [
+        "Covered 3D game design in Unity and applied AI (image generation, graphic design)",
+        "Selected for AIESEC's competitive Scale Up! program (UN SDG 17), one of a small cohort placed abroad to lead technical programming for a partner school",
+        "Coordinated curriculum delivery with program staff in a multinational team"
+      ],
+      "gallery": [
+        "images/exp/hfarm-teaching.jpg",
+        "images/exp/hfarm-dock.jpg"
+      ]
     },
     {
       "id": "danone",
@@ -376,6 +382,10 @@
       "value": "May 2029"
     },
     {
+      "label": "GPA",
+      "value": "3.8 / 4.0"
+    },
+    {
       "label": "From",
       "value": "Cali, Colombia"
     }
@@ -396,5 +406,8 @@
       "label": "Academic (FSU)",
       "address": "ms25dk@fsu.edu"
     }
-  ]
+  ],
+  "photo_focus": "50% 50%",
+  "photo_focus_phone": "62% 50%",
+  "photo_wide": "images/portrait-verona.jpg"
 }

@@ -1,180 +1,209 @@
 #!/usr/bin/env python3
 """Build index.html from projects.json. Standard library only.
 
-    python3 art.py     # (re)draw banners and experience images into images/
     python3 build.py   # write index.html
 
-Tabs are plain sections; a small script turns them into tabs and opens each
-card's detail panel. Links like /#research open that tab directly. Without
-JavaScript every section shows, one after another. Mark one project per
-section with "featured": true to show it as the wide card at the top.
+One page, one sticky top bar. It opens with a short About (name, photo, who I am,
+quick facts) and goes straight into the work: Research and Tools as a numbered
+index, then a short Experience list (the resume has the rest), More about me and
+Contact. Every section is a plain anchor (/#research, /#tools, /#experience,
+/#about, /#contact) and works without JavaScript. Mark one project per section
+"featured": true to lead with its cover.
 """
 import hashlib
 import html
 import json
 import os
+import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GH = "https://github.com/maxsancheez/"
 
 CSS = """
-/* Layout: bone page, ink type, one orange. Hero with a facts strip, sticky tabs,
-   featured work as a wide split card above the grid. */
+/* Bone page, ink type, one orange. Hairline rules instead of cards.
+   Bricolage Grotesque for reading, IBM Plex Mono for numbers, dates and labels. */
 :root{
-  --bg:#F5EFE3; --surface:#FFFBF4; --ink:#1F1A14; --muted:#6A5F53; --line:#E3D8C6;
-  --accent:#E8620C; --accent-soft:#F8CFAE; --accent-ink:#B04A07; --art-bg:#EDE3D1;
-  --shadow:0 1px 2px rgba(60,40,20,.05),0 10px 30px rgba(60,40,20,.07);
-  --display:"Bricolage Grotesque","Inter",system-ui,sans-serif;
-  --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --bg:#F4EEE3; --paper:#FBF7F0; --ink:#1C1712; --muted:#6B6054; --line:#DDD2C0; --rule:#1C1712;
+  --accent:#E8620C; --accent-ink:#B04A07; --accent-soft:#F6D3B5;
+  --display:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#16120E; --surface:#1F1A15; --ink:#F2EBDF; --muted:#B5A999; --line:#33291F;
-  --accent:#FF8A3D; --accent-soft:#5A3218; --accent-ink:#FFA066; --art-bg:#221B15;
-  --shadow:none; color-scheme:dark}}
+  --bg:#15110D; --paper:#1D1813; --ink:#F1E9DC; --muted:#B3A795; --line:#342A20; --rule:#F1E9DC;
+  --accent:#FF8A3D; --accent-ink:#FFA066; --accent-soft:#5A3218; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#16120E; --surface:#1F1A15; --ink:#F2EBDF; --muted:#B5A999; --line:#33291F;
-  --accent:#FF8A3D; --accent-soft:#5A3218; --accent-ink:#FFA066; --art-bg:#221B15;
-  --shadow:none; color-scheme:dark}
+  --bg:#15110D; --paper:#1D1813; --ink:#F1E9DC; --muted:#B3A795; --line:#342A20; --rule:#F1E9DC;
+  --accent:#FF8A3D; --accent-ink:#FFA066; --accent-soft:#5A3218; color-scheme:dark}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 var(--body)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 var(--display);font-optical-sizing:auto;-webkit-font-smoothing:antialiased}
 a{color:inherit}
-h1,h2,h3{font-family:var(--display);text-wrap:balance;letter-spacing:-.02em}
-.wrap{max-width:1080px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{text-wrap:balance}
+p{text-wrap:pretty}
+.mono{font:500 .74rem/1.4 var(--mono);text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.skip{position:absolute;left:-999px;top:8px;background:var(--ink);color:var(--bg);padding:8px 12px;z-index:30}
+.skip:focus{left:8px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 max(20px,env(safe-area-inset-left,0px))}
 
-/* hero */
-.hero{display:grid;grid-template-columns:auto 1fr;gap:36px;align-items:start;padding-block:64px 28px}
-.mono{width:128px;height:128px;border-radius:50%;background:var(--accent);color:var(--ink);display:grid;place-items:center;font:800 2.9rem/1 var(--display);letter-spacing:-.04em;overflow:hidden}
-.mono img{width:100%;height:100%;object-fit:cover}
-.hero h1{font-size:clamp(2.2rem,5vw,3.6rem);line-height:1.02;margin:0 0 10px;font-weight:800}
+/* the one bar */
+.bar{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1.5px solid var(--rule)}
+.bar .wrap{display:flex;align-items:center;gap:28px;height:58px}
+.brand{font:800 1.05rem/1 var(--display);letter-spacing:-.02em;text-decoration:none;white-space:nowrap}
+.nav{display:flex;gap:22px;margin-left:auto}
+.nav a{position:relative;text-decoration:none;font-weight:600;font-size:.95rem;color:var(--muted);white-space:nowrap;padding:4px 0;transition:color .15s}
+.nav a .n{font:500 .68rem var(--mono);margin-left:4px;vertical-align:.12em}
+.nav a::after{content:"";position:absolute;left:0;right:0;bottom:-2px;height:2px;background:var(--accent);transform:scaleX(0);transform-origin:left;transition:transform .2s}
+.nav a:hover,.nav a[aria-current=true]{color:var(--ink)}
+.nav a[aria-current=true]::after{transform:scaleX(1)}
+.bar-acts{display:flex;gap:8px}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border:1.5px solid var(--ink);border-radius:3px;background:none;color:var(--ink);font:600 .9rem/1.2 var(--display);text-decoration:none;cursor:pointer;transition:background .15s,color .15s;white-space:nowrap}
+.btn:hover{background:var(--ink);color:var(--bg)}
+.btn.solid{background:var(--accent);border-color:var(--accent);color:#1C1712}
+.btn.solid:hover{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.bar .btn{padding:6px 12px;font-size:.85rem}
+
+/* opening: a short About */
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:64px;align-items:center;padding:56px 0 60px;border-bottom:1.5px solid var(--rule)}
+.hero h1{font:800 clamp(2.5rem,5.2vw,4.1rem)/1 var(--display);letter-spacing:-.04em;margin:0 0 22px}
 .hero h1 .nick{color:var(--accent-ink)}
-.headline{font:600 1.15rem/1.4 var(--display);margin:0 0 12px}
-.pitch{color:var(--muted);font-size:1.06rem;max-width:62ch;margin:0 0 18px}
-.open{display:inline-block;background:var(--accent-soft);border-radius:10px;padding:8px 14px;font-weight:600;font-size:.95rem;margin:0 0 20px;max-width:100%}
-.cta{display:flex;flex-wrap:wrap;gap:10px}
-.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:10px;border:1.5px solid var(--ink);text-decoration:none;font-weight:700;font-size:.95rem;background:transparent;color:var(--ink);font-family:var(--body);cursor:pointer}
-.btn.primary{background:var(--accent);border-color:var(--accent);color:#1F1A14}
-.btn:hover{transform:translateY(-1px)}
-.btn:focus-visible,.card:focus-visible,.row:focus-visible,[role=tab]:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.facts{display:grid;grid-template-columns:repeat(4,1fr);border-top:1.5px solid var(--ink);border-bottom:1px solid var(--line);margin:8px 0 0;padding:0}
-.facts div{padding:12px 14px 12px 0}
-.facts dt{font-size:.72rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:0}
-.facts dd{margin:2px 0 0;font:700 1.05rem/1.3 var(--display)}
+.hero .intro{font-size:1.16rem;line-height:1.55;max-width:54ch;margin:0 0 26px}
+.facts{display:flex;flex-wrap:wrap;gap:14px 30px;margin:0 0 24px;padding:16px 0 0;border-top:1px solid var(--line)}
+.facts dt{margin:0}
+.facts dd{margin:2px 0 0;font-weight:700}
+.avail{margin:0 0 24px;font-size:.98rem;color:var(--muted);border-left:2px solid var(--accent);padding-left:12px;max-width:54ch}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+.photo{margin:0}
+.photo img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;object-position:var(--focus,50% 30%);border-radius:3px;background:var(--line)}
 
-/* tabs */
-nav[role=tablist]{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);margin-top:28px}
-nav[role=tablist]::-webkit-scrollbar{display:none}
-[role=tab]{appearance:none;background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);font:600 1rem var(--body);padding:15px 14px 12px;cursor:pointer;white-space:nowrap}
-[role=tab]:hover{color:var(--ink)}
-[role=tab][aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent)}
-.panel{padding-block:30px 64px}
-.js .panel[hidden]{display:none}
-.banner{border-radius:18px;overflow:hidden;aspect-ratio:10/3;margin-bottom:26px;background:var(--art-bg)}
-.banner svg,.thumb svg,.dart svg{display:block;width:100%;height:100%}
-.panel h2{font-size:clamp(1.6rem,3vw,2.1rem);margin:0 0 6px;font-weight:800}
-.intro{color:var(--muted);margin:0 0 24px;max-width:62ch}
-.panel p{max-width:66ch}
+/* sections */
+.sec{padding:52px 0 60px;border-bottom:1px solid var(--line)}
+.sec-h{display:grid;grid-template-columns:52px minmax(0,1fr);gap:0 20px;align-items:baseline;margin-bottom:26px}
+.sec-h .mono{color:var(--accent-ink)}
+.sec-h h2{font:800 clamp(1.8rem,3vw,2.35rem)/1 var(--display);letter-spacing:-.035em;margin:0}
+.sec-h p{grid-column:2;margin:10px 0 0;color:var(--muted);max-width:58ch}
 
-/* about */
-.about{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:40px}
-.label{font-size:.75rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:0 0 10px;font-weight:600}
-.route{list-style:none;margin:0 0 28px;padding:0;display:flex;flex-wrap:wrap;gap:8px}
-.route li{padding:5px 12px;border-radius:999px;border:1.5px solid var(--line);font-weight:600;font-size:.9rem}
-.route li:first-child{background:var(--accent);border-color:var(--accent);color:#1F1A14}
-.skills{margin:0;display:grid;gap:14px}
-.skills div{border-left:3px solid var(--accent);padding-left:12px}
-.skills dt{font-weight:700}
-.skills dd{margin:0;color:var(--muted);font-size:.95rem}
+/* lead (featured) entry */
+.lead{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:30px;align-items:center;width:100%;padding:0 0 30px;margin:0;border:0;border-bottom:1.5px solid var(--rule);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.lead img{display:block;width:100%;aspect-ratio:2/1;object-fit:cover;border-radius:3px}
+.lead .t{display:block;font:700 clamp(1.45rem,2.3vw,1.9rem)/1.12 var(--display);letter-spacing:-.025em;margin:10px 0 10px}
+.lead .s{display:block;color:var(--muted)}
+.go{display:inline-block;margin-top:14px;font-weight:700;color:var(--accent-ink)}
+.lead:hover .t,.entry:hover .t{text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:3px;text-underline-offset:5px}
 
-/* experience rows */
-.rows{display:grid;gap:12px}
-.row{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:20px;align-items:center;width:100%;text-align:left;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:inherit;font:inherit;cursor:pointer;transition:border-color .15s,transform .15s}
-.row:hover{border-color:var(--accent);transform:translateY(-1px)}
-.thumb{border-radius:10px;overflow:hidden;aspect-ratio:4/3;background:var(--art-bg)}
-.ttl{display:block;font:700 1.1rem/1.3 var(--display);letter-spacing:-.01em}
-.row .role{display:block;font-weight:600}
-.sum{display:block;color:var(--muted);font-size:.93rem}
-.row .sum{margin-top:4px}
-.when{color:var(--muted);font-size:.88rem;white-space:nowrap;font-variant-numeric:tabular-nums}
-.chev{color:var(--accent-ink);font-weight:700;font-size:.9rem;white-space:nowrap}
+/* numbered index */
+.index{list-style:none;margin:0;padding:0}
+.entry{display:grid;grid-template-columns:52px minmax(0,1fr) 168px;gap:20px;align-items:start;width:100%;padding:22px 0;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.entry .num{font:500 .82rem var(--mono);color:var(--muted);padding-top:.4em;transition:color .15s}
+.entry:hover .num{color:var(--accent-ink)}
+.entry .t{display:block;font:700 1.28rem/1.22 var(--display);letter-spacing:-.018em}
+.entry .s{display:block;margin-top:4px;color:var(--muted)}
+.tags{display:block;margin-top:10px}
+.pv{display:block;opacity:0;transform:translateY(6px);transition:opacity .2s,transform .2s}
+.pv img{display:block;width:100%;aspect-ratio:2/1;object-fit:cover;border-radius:3px}
+.entry:hover .pv,.entry:focus-visible .pv{opacity:1;transform:none}
 
-/* project cards */
-.grid{display:grid;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));gap:18px}
-.card{display:flex;flex-direction:column;text-align:left;width:100%;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden;color:inherit;font:inherit;cursor:pointer;transition:border-color .15s,transform .15s}
-.card:hover{border-color:var(--accent);transform:translateY(-2px)}
-.card img,.tile{width:100%;aspect-ratio:2/1;object-fit:cover;display:block}
-.tile{display:flex;align-items:center;padding:0 22px;background:var(--accent-soft);color:var(--ink);font:800 1.3rem/1.2 var(--display)}
-.cbody{padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
-.more{margin-top:auto;font-size:.88rem;font-weight:700;color:var(--accent-ink)}
-.tags{display:flex;flex-wrap:wrap;gap:6px}
-.tags>span{font-size:.75rem;padding:2px 9px;border-radius:999px;background:var(--bg);border:1px solid var(--line)}
-.feature{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);border:2px solid var(--accent);box-shadow:var(--shadow);margin-bottom:18px}
-.feature img,.feature .tile{aspect-ratio:auto;height:100%;min-height:260px}
-.feature .cbody{padding:24px 26px;gap:12px;justify-content:center}
-.feature .ttl{font-size:1.65rem;line-height:1.15}
-.feature .sum{font-size:1rem}
-.badge{align-self:flex-start;background:var(--accent);color:#1F1A14;font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.09em;padding:4px 10px;border-radius:6px}
+/* experience */
+.xp{list-style:none;margin:0;padding:0;border-top:1.5px solid var(--rule)}
+.xp li{border-bottom:1px solid var(--line)}
+.xp summary{display:grid;grid-template-columns:170px minmax(0,1fr) 24px;gap:20px;align-items:baseline;padding:16px 0;cursor:pointer;list-style:none}
+.xp summary::-webkit-details-marker{display:none}
+.xp .what strong{font-weight:700}
+.xp .what span{color:var(--muted)}
+.plus{font:500 1.2rem/1 var(--mono);color:var(--accent-ink);transition:transform .2s;justify-self:end}
+.xp details[open] .plus{transform:rotate(45deg)}
+.xp .body{padding:0 0 20px 190px;max-width:calc(190px + 62ch)}
+.xp .body p{margin:0 0 .6em}
+.xp .body ul{margin:0;padding-left:18px}
+.xp .body li{border:0;margin:4px 0}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:16px;max-width:62ch}
+.gal img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;object-position:50% 25%;border-radius:3px}
+.gal.one{grid-template-columns:1fr}.gal.one img{aspect-ratio:auto}
+.pics{margin-left:10px;color:var(--accent-ink)}
+.note{margin:18px 0 0;color:var(--muted)}
 
-/* dialogs */
-dialog{border:0;padding:0;border-radius:18px;max-width:720px;width:calc(100% - 32px);max-height:calc(100% - 32px);background:var(--surface);color:var(--ink);box-shadow:0 24px 70px rgba(0,0,0,.35)}
-dialog::backdrop{background:rgba(22,18,14,.62)}
-dialog img,dialog .tile{display:block;width:100%;aspect-ratio:2/1;object-fit:cover}
-.dart{aspect-ratio:2/1;background:var(--art-bg)}
-.dbody{padding:22px 26px 28px}
-.dbody h3{font-size:1.5rem;margin:0 0 6px}
-.dbody h4{margin:20px 0 6px;font-size:.78rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
-.dbody ul{margin:0;padding-left:20px}
-.dclose{position:absolute;top:12px;right:12px;width:40px;height:40px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);font-size:1.3rem;line-height:1;cursor:pointer}
-.dactions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+/* more about me */
+.about{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:44px}
+.about p{margin:0 0 1em;max-width:60ch}
+.route{list-style:none;margin:6px 0 26px;padding:0;display:flex;flex-wrap:wrap;gap:4px 0;font-weight:600}
+.route li{white-space:nowrap}
+.route li:not(:last-child)::after{content:"→";color:var(--accent-ink);padding:0 .45em}
+.skills{margin:0}
+.skills div{padding:10px 0;border-top:1px solid var(--line)}
+.skills dt{margin:0 0 2px}
+.skills dd{margin:0;font-size:.95rem}
 
 /* contact */
-.mail{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding:22px 24px;border:2px solid var(--accent);border-radius:16px;background:var(--surface);margin-bottom:16px}
-.mlabel{display:block;font:600 .72rem/1.4 var(--body);text-transform:uppercase;letter-spacing:.09em;color:var(--muted);user-select:none}
-.mail .addr{font:800 clamp(1.15rem,3.2vw,1.6rem)/1.2 var(--display);user-select:all;word-break:break-all;margin-right:auto}
-.copied{font-size:.88rem;color:var(--accent-ink);font-weight:600}
-.others{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
-.thumb img,.dart img{display:block;width:100%;height:100%;object-fit:cover}
-.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-top:18px}
-.gallery img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block}
-.others a{display:block;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--surface);text-decoration:none}
-.others a:hover{border-color:var(--accent)}
-.others strong{display:block}
-.others span{color:var(--muted);font-size:.9rem;word-break:break-all}
-footer{border-top:1px solid var(--line);padding-block:22px 44px;color:var(--muted);font-size:.85rem}
+.mail{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 18px;align-items:center;padding:20px 0;border-top:1px solid var(--line)}
+.mail:first-of-type{border-top:1.5px solid var(--rule)}
+.addr{display:block;font:800 clamp(1.2rem,3vw,1.85rem)/1.15 var(--display);letter-spacing:-.025em;word-break:break-all;user-select:all}
+.mail .acts{gap:8px}
+.copied{font:500 .74rem var(--mono);color:var(--accent-ink);text-transform:uppercase;letter-spacing:.07em;align-self:center}
+.elsewhere{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding-top:22px;border-top:1px solid var(--line)}
+.quiet{margin-left:8px;color:var(--muted);font-size:.92rem}
+footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:22px 0 48px}
 
-@media (max-width:860px){.grid{--cols:2!important}.about{grid-template-columns:1fr;gap:8px}.feature{grid-template-columns:1fr}.feature img,.feature .tile{min-height:0;aspect-ratio:2/1}}
-@media (max-width:600px){
-  .hero{grid-template-columns:1fr;gap:18px;padding-block:36px 20px}.mono{width:88px;height:88px;font-size:2rem}
-  .facts{grid-template-columns:repeat(2,1fr)}
-  .grid{--cols:1!important}
-  .banner{aspect-ratio:2/1}
-  .row{grid-template-columns:96px minmax(0,1fr);gap:14px}.row .when,.row .chev{grid-column:2}
-  [role=tab]{padding:14px 10px 11px;font-size:.94rem}
-  nav[role=tablist]{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
-  .others{grid-template-columns:1fr}
+/* detail panels */
+dialog{border:0;padding:0;border-radius:4px;max-width:740px;width:calc(100% - 32px);max-height:calc(100% - 32px);background:var(--paper);color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.4)}
+dialog::backdrop{background:rgba(21,17,13,.66)}
+dialog img{display:block;width:100%;aspect-ratio:2/1;object-fit:cover}
+.dbody{padding:24px 28px 30px}
+.dbody h3{font:800 1.6rem/1.12 var(--display);letter-spacing:-.03em;margin:8px 0 12px}
+.dbody h4{margin:22px 0 6px}
+.dbody ul{margin:0;padding-left:20px}
+.dclose{position:absolute;top:12px;right:12px;width:40px;height:40px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);font-size:1.3rem;line-height:1;cursor:pointer}
+.dactions{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+
+@media (max-width:980px){
+  .bar-acts{display:none}
+  .hero{grid-template-columns:minmax(0,1fr) 280px;gap:40px}
+}
+/* phone: the bar is just the section links */
+@media (max-width:720px){
+  html{scroll-padding-top:52px}
+  .bar .wrap{height:50px;padding:0}
+  .brand{display:none}
+  .nav{margin:0;width:100%;overflow-x:auto;scrollbar-width:none;padding:0 20px;gap:20px;-webkit-mask-image:linear-gradient(90deg,#000 86%,transparent);mask-image:linear-gradient(90deg,#000 86%,transparent)}
+  .nav::-webkit-scrollbar{display:none}
+  .nav a:last-child{padding-right:28px}
+  .nav a .n{display:none}
+  .hero{grid-template-columns:1fr;gap:24px;padding:24px 0 44px}
+  .photo{order:-1}
+  .photo img{aspect-ratio:4/3;object-position:var(--focus-phone,var(--focus,50% 30%))}
+  .hero h1{margin-bottom:16px}
+  .facts{gap:12px 24px}
+  .sec{padding:44px 0 48px}
+  .sec-h{grid-template-columns:1fr}
+  .sec-h p{grid-column:1}
+  .lead{grid-template-columns:1fr;gap:16px}
+  .lead .s{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+  .entry{grid-template-columns:34px minmax(0,1fr);gap:12px}
+  .pv{display:none}
+  .about{grid-template-columns:1fr;gap:8px}
+  .xp summary{grid-template-columns:minmax(0,1fr) 24px;gap:4px 12px}
+  .xp .when{grid-column:1/-1}
+  .xp .body{padding-left:0}
+  .mail{grid-template-columns:1fr}
+  .quiet{margin-left:0;width:100%}
 }
 """
 
 JS = """
-document.documentElement.classList.add('js');
 (function(){
-  var tabs=[].slice.call(document.querySelectorAll('[role=tab]'));
-  var panels=tabs.map(function(t){return document.getElementById(t.getAttribute('aria-controls'));});
-  function show(id,focus){
-    if(!tabs.some(function(t){return t.dataset.tab===id;}))id=tabs[0].dataset.tab;
-    tabs.forEach(function(t,i){var on=t.dataset.tab===id;t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1;panels[i].hidden=!on;if(on&&focus)t.focus();});
+  var links=[].slice.call(document.querySelectorAll('.nav a'));
+  var map={};links.forEach(function(a){map[a.getAttribute('href').slice(1)]=a;});
+  function mark(id){links.forEach(function(a){a.setAttribute('aria-current',map[id]===a?'true':'false');});
+    var a=map[id],bar=a&&a.parentNode;if(bar&&bar.scrollWidth>bar.clientWidth)bar.scrollTo({left:a.offsetLeft-20,behavior:'smooth'});}
+  if('IntersectionObserver' in window){
+    var opts={rootMargin:'-35% 0px -60% 0px'};
+    var io=new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting)mark(en.target.id);});},opts);
+    Object.keys(map).forEach(function(id){var s=document.getElementById(id);if(s)io.observe(s);});
+    var hero=document.querySelector('.hero');
+    if(hero)new IntersectionObserver(function(es){if(es[0].isIntersecting)mark('');},opts).observe(hero);
   }
-  function go(id){history.replaceState(null,'','#'+id);show(id);}
-  tabs.forEach(function(t,i){
-    t.addEventListener('click',function(){go(t.dataset.tab);});
-    t.addEventListener('keydown',function(e){
-      var k=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!k)return;e.preventDefault();
-      var n=tabs[(i+k+tabs.length)%tabs.length];history.replaceState(null,'','#'+n.dataset.tab);show(n.dataset.tab,true);
-    });
-  });
-  document.querySelectorAll('[data-goto]').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();go(a.dataset.goto);document.querySelector('nav[role=tablist]').scrollIntoView({behavior:'smooth'});});});
+  window.addEventListener('scroll',function(){if(window.innerHeight+window.scrollY>=document.body.scrollHeight-4)mark(links[links.length-1].getAttribute('href').slice(1));},{passive:true});
   document.querySelectorAll('[data-open]').forEach(function(b){b.addEventListener('click',function(){var d=document.getElementById(b.dataset.open);if(d&&d.showModal)d.showModal();});});
   document.querySelectorAll('dialog').forEach(function(d){
     d.addEventListener('click',function(e){if(e.target===d)d.close();});
@@ -186,8 +215,6 @@ document.documentElement.classList.add('js');
     if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){done('Copied');},function(){done('Select the address to copy it');});}
     else done('Select the address to copy it');
   });});
-  window.addEventListener('hashchange',function(){show(location.hash.slice(1));});
-  show((location.hash||'').slice(1));
 })();
 """
 
@@ -196,148 +223,145 @@ def e(s):
     return html.escape(s, quote=True)
 
 
-def art(path):
-    return open(os.path.join(HERE, path), encoding="utf-8").read()
-
-
-def picture(path, alt=""):
-    """Drawn SVGs are inlined so they follow the theme; photos load as <img>."""
-    if path.endswith(".svg"):
-        return art(path)
-    return f'<img src="{e(path)}" alt="{e(alt)}" loading="lazy">'
-
-
-def top_image(p):
+def cover(p):
     if p.get("repo") and os.path.exists(os.path.join(HERE, "covers", p["repo"] + ".svg")):
-        return f'<img src="covers/{e(p["repo"])}.svg" alt="">'
-    return f'<span class="tile" aria-hidden="true">{e(p["title"])}</span>'
+        return f'covers/{p["repo"]}.svg'
+    return ""
 
 
-def tags(ts):
-    return '<span class="tags">' + "".join(f"<span>{e(t)}</span>" for t in ts) + "</span>"
+def tagline(ts):
+    return f'<span class="tags mono">{" · ".join(e(t) for t in ts)}</span>' if ts else ""
 
 
 def slug(p):
-    return "d-" + (p.get("repo") or p["title"].lower().replace(" ", "-"))
+    return "d-" + (p.get("repo") or re.sub(r"[^a-z0-9]+", "-", p["title"].lower()).strip("-"))
 
 
-def project(p):
+def dialog(p, label):
     did = slug(p)
-    feat = p.get("featured")
-    badge = '<span class="badge">Featured project</span>' if feat else ""
-    card = (f'<button class="card{" feature" if feat else ""}" type="button" data-open="{did}" aria-haspopup="dialog">'
-            f'{top_image(p)}<span class="cbody">{badge}<span class="ttl">{e(p["title"])}</span>'
-            f'<span class="sum">{e(p["detail"] if feat else p["summary"])}</span>{tags(p.get("tags", []))}'
-            f'<span class="more">Read more →</span></span></button>')
+    img = f'<img src="{e(cover(p))}" alt="">' if cover(p) else ""
     built = "".join(f"<li>{e(b)}</li>" for b in p.get("built", []))
-    link = (f'<div class="dactions"><a class="btn primary" href="{GH}{e(p["repo"])}">Read the full case study</a></div>'
+    link = (f'<div class="dactions"><a class="btn solid" href="{GH}{e(p["repo"])}">Read the full case study</a></div>'
             if p.get("repo") else "")
-    dialog = (f'<dialog id="{did}" aria-labelledby="{did}-t"><button class="dclose" type="button" aria-label="Close">×</button>'
-              f'{top_image(p)}<div class="dbody">{badge}<h3 id="{did}-t">{e(p["title"])}</h3>'
-              f'{tags(p.get("tags", []))}<p>{e(p["detail"])}</p>'
-              + (f"<h4>What I did</h4><ul>{built}</ul>" if built else "") + link + "</div></dialog>")
-    return card, dialog
+    return (f'<dialog id="{did}" aria-labelledby="{did}-t"><button class="dclose" type="button" aria-label="Close">×</button>'
+            f'{img}<div class="dbody"><span class="mono">{e(label)}</span><h3 id="{did}-t">{e(p["title"])}</h3>'
+            f'<p>{e(p["detail"])}</p>' + (f'<h4 class="mono">What I did</h4><ul>{built}</ul>' if built else "")
+            + tagline(p.get("tags", [])) + link + "</div></dialog>")
 
 
-def experience_row(x):
-    did = "d-exp-" + x["id"]
-    thumb = picture(x["image"])
-    when = f'<span class="when">{e(x["when"])}</span>' if x.get("when") else ""
-    row = (f'<button class="row" type="button" data-open="{did}" aria-haspopup="dialog">'
-           f'<span class="thumb">{thumb}</span><span><span class="ttl">{e(x["org"])}</span>'
-           f'<span class="role">{e(x["role"])}</span><span class="sum">{e(x["summary"])}</span></span>'
-           f'<span>{when}<br><span class="chev">Details →</span></span></button>')
-    paras = "".join(f"<p>{e(p)}</p>" for p in x.get("detail", []))
-    bl = "".join(f"<li>{e(b)}</li>" for b in x.get("bullets", []))
-    dialog = (f'<dialog id="{did}" aria-labelledby="{did}-t"><button class="dclose" type="button" aria-label="Close">×</button>'
-              f'<div class="dart">{thumb}</div><div class="dbody"><h3 id="{did}-t">{e(x["org"])}</h3>'
-              f'<strong>{e(x["role"])}</strong>' + (f' · <span class="when">{e(x["when"])}</span>' if x.get("when") else "")
-              + paras + (f"<ul>{bl}</ul>" if bl else "")
-              + ('<div class="gallery">' + "".join(picture(g, x["org"]) for g in x.get("gallery", [])) + "</div>"
-                 if x.get("gallery") else "") + "</div></dialog>")
-    return row, dialog
+def section(sid, n, title, intro, body):
+    return (f'<section class="sec" id="{sid}" aria-labelledby="{sid}-h"><header class="sec-h">'
+            f'<span class="mono">{n:02d}</span><h2 id="{sid}-h">{e(title)}</h2>'
+            + (f"<p>{e(intro)}</p>" if intro else "") + f"</header>{body}</section>")
 
 
-def panel(tab, title, body, intro=""):
-    return (f'<section class="panel" id="p-{tab}" role="tabpanel" aria-labelledby="t-{tab}">'
-            f'<div class="banner">{art(f"images/tab-{tab}.svg")}</div><h2>{e(title)}</h2>'
-            + (f'<p class="intro">{e(intro)}</p>' if intro else "") + body + "</section>")
-
-
-def cols_for(n):
-    if n % 3 == 0 or n >= 5:
-        return 3
-    return 2
+def work_section(n, s):
+    """A numbered index; the featured project leads with its cover."""
+    projects = sorted(s["projects"], key=lambda p: not p.get("featured"))
+    body, dialogs, items = "", [], []
+    for i, p in enumerate(projects, 1):
+        num = f"{i:02d}"
+        did = slug(p)
+        dialogs.append(dialog(p, f'{s["title"]} · {num}'))
+        if i == 1 and p.get("featured") and cover(p):
+            body += (f'<button class="lead" type="button" data-open="{did}" aria-haspopup="dialog">'
+                     f'<img src="{e(cover(p))}" alt=""><span><span class="mono">{num} · Featured</span>'
+                     f'<span class="t">{e(p["title"])}</span><span class="s">{e(p["detail"])}</span>'
+                     f'{tagline(p.get("tags", []))}<span class="go">Read more →</span></span></button>')
+            continue
+        pv = f'<span class="pv" aria-hidden="true"><img src="{e(cover(p))}" alt="" loading="lazy"></span>' if cover(p) else ""
+        items.append(f'<li><button class="entry" type="button" data-open="{did}" aria-haspopup="dialog">'
+                     f'<span class="num">{num}</span><span><span class="t">{e(p["title"])}</span>'
+                     f'<span class="s">{e(p["summary"])}</span>{tagline(p.get("tags", []))}</span>{pv}</button></li>')
+    body += f'<ol class="index">{"".join(items)}</ol>'
+    return section(s["tab"], n, s["title"], s.get("intro", ""), body), dialogs, len(projects)
 
 
 def main():
     d = json.load(open(os.path.join(HERE, "projects.json"), encoding="utf-8"))
-    dialogs, panels = [], []
+    sections, dialogs, nav = [], [], []
 
-    paras = "".join(f"<p>{e(p)}</p>" for p in d["about"])
-    route = '<ul class="route">' + "".join(f"<li>{e(p)}</li>" for p in d["places"]) + "</ul>"
-    skills = '<dl class="skills">' + "".join(
-        f'<div><dt>{e(s["name"])}</dt><dd>{e(s["detail"])}</dd></div>' for s in d["skills"]) + "</dl>"
-    about = (f'<div class="about"><div>{paras}</div><div><p class="label">Where I\'ve lived and worked</p>{route}'
-             f'<p class="label">Skills</p>{skills}</div></div>')
-    panels.append(("about", "About", panel("about", "About me", about)))
-
-    rows = []
-    for x in d["experience"]:
-        r, dl = experience_row(x)
-        rows.append(r)
-        dialogs.append(dl)
-    panels.append(("experience", "Experience", panel("experience", "Experience", f'<div class="rows">{"".join(rows)}</div>')))
-
-    for s in d["sections"]:
-        feat = [p for p in s["projects"] if p.get("featured")][:1]
-        rest = [p for p in s["projects"] if p not in feat]
-        body = ""
-        for p in feat:
-            c, dl = project(p)
-            body += c
-            dialogs.append(dl)
-        cards = []
-        for p in rest:
-            c, dl = project(p)
-            cards.append(c)
-            dialogs.append(dl)
-        body += f'<div class="grid" style="--cols:{cols_for(len(cards))}">{"".join(cards)}</div>'
-        panels.append((s["tab"], s["title"], panel(s["tab"], s["title"], body, s.get("intro", ""))))
-
-    mails = ""
-    for i, m in enumerate(d["emails"]):
-        user, domain = m["address"].split("@")
-        mails += (f'<div class="mail"><span class="addr"><span class="mlabel">{e(m["label"])}</span>{e(user)}&#64;{e(domain)}</span>'
-                  f'<a class="btn primary" href="mailto:{e(user)}&#64;{e(domain)}">Email me</a>'
-                  f'<button class="btn" type="button" data-copy="{e(m["address"])}" data-note="copy-note-{i}">Copy address</button>'
-                  f'<span class="copied" id="copy-note-{i}" aria-live="polite"></span></div>')
-    # Resume PDFs keep fixed file names (replace the file, never rename it); the ?v= hash
-    # changes with the file's contents so browsers don't serve an old copy.
-    here = os.path.dirname(os.path.abspath(__file__))
+    # resumes keep fixed file names; ?v= changes with the contents so nobody gets a stale copy
     resumes = []
     for r in d.get("resumes", []):
-        with open(os.path.join(here, r["file"]), "rb") as f:
+        with open(os.path.join(HERE, r["file"]), "rb") as f:
             v = hashlib.sha1(f.read()).hexdigest()[:8]
         resumes.append({**r, "href": f'{r["file"]}?v={v}'})
-    contact = (mails + '<div class="others">' + "".join(
-                   f'<a href="{e(l["url"])}"><strong>{e(l["label"])}</strong><span>{e(l["url"].split("://")[1])}</span></a>'
-                   for l in d["links"]) + "".join(
-                   f'<a href="{e(r["href"])}" target="_blank" rel="noopener"><strong>{e(r["label"])}</strong><span>{e(r["note"])}</span></a>'
-                   for r in resumes) + "</div>")
-    # Resumes open in a new tab, in the browser's PDF viewer, which has its own download button.
-    resume_btn = f'<a class="btn" href="{e(resumes[0]["href"])}" target="_blank" rel="noopener">Resume</a>' if resumes else ""
-    panels.append(("contact", "Contact", panel("contact", "Get in touch", contact, "Email is the best way to reach me. Either address works.")))
+    cv = resumes[0]["href"] if resumes else ""
+    user, domain = d["emails"][0]["address"].split("@")
+    mailto = f"mailto:{e(user)}&#64;{e(domain)}"
+    resume_btn = f'<a class="btn" href="{e(cv)}" target="_blank" rel="noopener">Resume</a>' if cv else ""
 
-    tabs = "".join(f'<button role="tab" id="t-{t}" data-tab="{t}" aria-controls="p-{t}" aria-selected="false">{e(l)}</button>'
-                   for t, l, _ in panels)
-    import re
+    # 1-2: the work
+    n = 0
+    for s in d["sections"]:
+        n += 1
+        html_, dls, count = work_section(n, s)
+        sections.append(html_)
+        dialogs += dls
+        nav.append((s["tab"], s["title"], f"{count:02d}"))
+
+    # 3: experience, short; the resume has the full story
+    n += 1
+    rows = ""
+    for x in d["experience"]:
+        paras = "".join(f"<p>{e(p)}</p>" for p in x.get("detail", []))
+        bl = "".join(f"<li>{e(b)}</li>" for b in x.get("bullets", []))
+        g = x.get("gallery", [])
+        gal = (f'<div class="gal{" one" if len(g) == 1 else ""}">'
+               + "".join(f'<img src="{e(p)}" alt="{e(x["role"])}, {e(x["org"])}" loading="lazy">' for p in g) + "</div>") if g else ""
+        pics = f'<span class="pics mono">{len(g)} photo{"s" if len(g) > 1 else ""}</span>' if g else ""
+        rows += (f'<li><details><summary><span class="when mono">{e(x.get("when", ""))}</span>'
+                 f'<span class="what"><strong>{e(x["role"])}</strong> <span>· {e(x["org"])}</span>{pics}</span>'
+                 f'<span class="plus" aria-hidden="true">+</span></summary>'
+                 f'<div class="body">{paras}' + (f"<ul>{bl}</ul>" if bl else "") + gal + "</div></details></li>")
+    cv_note = (f'<p class="note">The short version. The full story is in my '
+               f'<a href="{e(cv)}" target="_blank" rel="noopener">resume</a>.</p>') if cv else ""
+    sections.append(section("experience", n, "Experience", "", f'<ol class="xp">{rows}</ol>{cv_note}'))
+    nav.append(("experience", "Experience", ""))
+
+    # 4: more about me (the short version opens the page, so skip the research paragraph here)
+    n += 1
+    paras = "".join(f"<p>{e(p)}</p>" for p in d["about"] if not p.startswith("My research"))
+    route = '<ol class="route">' + "".join(f"<li>{e(p)}</li>" for p in d["places"]) + "</ol>"
+    skills = '<dl class="skills">' + "".join(
+        f'<div><dt class="mono">{e(s["name"])}</dt><dd>{e(s["detail"])}</dd></div>' for s in d["skills"]) + "</dl>"
+    about = (f'<div class="about"><div>{paras}</div><div><p class="mono">Where I\'ve lived and worked</p>{route}'
+             f'<p class="mono">Skills</p>{skills}</div></div>')
+    sections.append(section("about", n, "More about me", "", about))
+    nav.append(("about", "About", ""))
+
+    # 5: contact; LinkedIn stays here, quietly
+    n += 1
+    mails = ""
+    for i, m in enumerate(d["emails"]):
+        u, dom = m["address"].split("@")
+        mails += (f'<div class="mail"><div><span class="mono">{e(m["label"])}</span>'
+                  f'<span class="addr">{e(u)}&#64;{e(dom)}</span></div>'
+                  f'<div class="acts"><a class="btn solid" href="mailto:{e(u)}&#64;{e(dom)}">Email me</a>'
+                  f'<button class="btn" type="button" data-copy="{e(m["address"])}" data-note="copy-note-{i}">Copy</button>'
+                  f'<span class="copied" id="copy-note-{i}" aria-live="polite"></span></div></div>')
+    elsewhere = ('<div class="elsewhere">'
+                 + "".join(f'<a class="btn" href="{e(r["href"])}" target="_blank" rel="noopener">{e(r["label"])}</a>' for r in resumes)
+                 + "".join(f'<a class="quiet" href="{e(l["url"])}">Also on {e(l["label"])}</a>' for l in d["links"])
+                 + "</div>")
+    sections.append(section("contact", n, "Contact", "Email is the best way to reach me. Either address works.", mails + elsewhere))
+    nav.append(("contact", "Contact", ""))
+
+    navhtml = "".join(f'<a href="#{t}">{e(l)}' + (f'<span class="n">{c}</span>' if c else "") + "</a>" for t, l, c in nav)
     m = re.match(r"(.*?)\s*(\([^)]*\))\s*(.*)", d["name"])
     name_html = (f'{e(m.group(1))} <span class="nick">{e(m.group(2))}</span> {e(m.group(3))}' if m else e(d["name"]))
-    first = d["name"].split()[0]
-    mono = f'<img src="{e(d["photo"])}" alt="">' if d.get("photo") else "MS"
+    focus = d.get("photo_focus", "")
+    fphone = d.get("photo_focus_phone", "")
+    style = "".join(f"{k}:{e(v)};" for k, v in (("--focus", focus), ("--focus-phone", fphone)) if v)
+    style = f' style="{style}"' if style else ""
+    # a tall crop for desktop; phones show the wider shot (photo_wide) if there is one
+    wide = (f'<source media="(max-width:720px)" srcset="{e(d["photo_wide"])}">' if d.get("photo_wide") else "")
+    photo = (f'<figure class="photo"{style}><picture>{wide}<img src="{e(d["photo"])}" alt="{e(d["short_name"])}"></picture></figure>'
+             if d.get("photo") else "")
     facts = '<dl class="facts">' + "".join(
-        f'<div><dt>{e(f["label"])}</dt><dd>{e(f["value"])}</dd></div>' for f in d["facts"]) + "</dl>"
+        f'<div><dt class="mono">{e(f["label"])}</dt><dd>{e(f["value"])}</dd></div>' for f in d["facts"]) + "</dl>"
+    grad = next((f["value"] for f in d["facts"] if f["label"] == "Graduation"), "")
 
     page = f"""<!doctype html>
 <html lang="en">
@@ -350,33 +374,37 @@ def main():
 <meta property="og:description" content="{e(d["pitch"])}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Inter:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=IBM+Plex+Mono:wght@500&display=swap">
 <style>{CSS}</style>
 </head>
 <body>
-<div class="wrap">
-<header class="hero">
-<div class="mono" aria-hidden="true">{mono}</div>
+<a class="skip" href="#{nav[0][0]}">Skip to the work</a>
+<header class="bar"><div class="wrap">
+<a class="brand" href="#top">{e(d["short_name"])}</a>
+<nav class="nav" aria-label="Sections">{navhtml}</nav>
+<div class="bar-acts">{resume_btn}<a class="btn solid" href="{mailto}">Email</a></div>
+</div></header>
+<main class="wrap" id="top">
+<div class="hero">
 <div>
 <h1>{name_html}</h1>
-<p class="headline">{e(d["headline"])}</p>
-<p class="pitch">{e(d["pitch"])}</p>
-<p class="open">{e(d["open_to"])}</p>
-<div class="cta"><a class="btn primary" href="#research" data-goto="research">See my work</a><a class="btn" href="#contact" data-goto="contact">Contact me</a><a class="btn" href="{e(d["links"][0]["url"])}">LinkedIn</a>{resume_btn}</div>
-</div>
-</header>
+<p class="intro">{e(d.get("intro") or d["pitch"])}</p>
 {facts}
-<nav role="tablist" aria-label="Sections">{tabs}</nav>
-<main>{"".join(p for _, _, p in panels)}</main>
-<footer>© 2026 {e(d["short_name"])}</footer>
+<p class="avail">{e(d["open_to"])}</p>
+<div class="acts"><a class="btn solid" href="#{nav[0][0]}">See my research ↓</a>{resume_btn}<a class="btn" href="{mailto}">Email me</a></div>
 </div>
+{photo}
+</div>
+{"".join(sections)}
+<footer class="mono"><span>© 2026 {e(d["short_name"])}</span><span>Florida State University · Class of {e(grad.split()[-1] if grad else "")}</span></footer>
+</main>
 {"".join(dialogs)}
 <script>{JS}</script>
 </body>
 </html>
 """
     open(os.path.join(HERE, "index.html"), "w", encoding="utf-8").write(page)
-    print(f"wrote index.html ({len(panels)} tabs, {len(dialogs)} detail panels)")
+    print(f"wrote index.html ({len(sections)} sections, {len(dialogs)} detail panels)")
 
 
 if __name__ == "__main__":
