@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640">
+  <rect width="1280" height="640" fill="#14141a"/>
+  <!-- motif: two balloons, one at the door (bright) and one at the exit (faded) -->
+  <g transform="translate(930,120)">
+    <line x1="0" y1="250" x2="0" y2="420" stroke="#ff4d5a" stroke-width="3"/>
+    <ellipse cx="0" cy="170" rx="70" ry="85" fill="#ff4d5a"/>
+    <path d="M -10 254 L 10 254 L 0 242 Z" fill="#ff4d5a"/>
+    <text x="0" y="460" text-anchor="middle" font-family="system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="24" fill="#f2f2f2" font-weight="700">BEFORE</text>
+    <text x="0" y="492" text-anchor="middle" font-family="system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="22" fill="#ff4d5a" font-weight="700">+25%</text>
+  </g>
+  <g transform="translate(1130,170)" opacity="0.35">
+    <line x1="0" y1="200" x2="0" y2="370" stroke="#bbbbbb" stroke-width="3"/>
+    <ellipse cx="0" cy="130" rx="55" ry="68" fill="#bbbbbb"/>
+    <text x="0" y="410" text-anchor="middle" font-family="system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="24" fill="#f2f2f2" font-weight="700">AFTER</text>
+  </g>
+  <rect x="80" y="110" width="80" height="8" fill="#ff4d5a"/>
+  <text x="80" y="200" font-family="system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="68" font-weight="800" fill="#ffffff">The McDonald's</text>
+  <text x="80" y="280" font-family="system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="68" font-weight="800" fill="#ffffff">Balloon Experiment</text>
+  <text x="80" y="370" font-family="system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="34" font-weight="600" fill="#ff4d5a">Give first, sell more</text>
+  <text x="80" y="430" font-family="system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="26" fill="#c8c8d0">Case study · same gift, same cost, different moment</text>
+  <text x="80" y="570" font-family="system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="20" fill="#7a7a86">reciprocity · gift timing · fact check</text>
+</svg>

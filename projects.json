@@ -1,8 +1,8 @@
 {
   "name": "Maximiliano (Max) Sanchez",
   "headline": "Economics student at Florida State University",
-  "pitch": "I'm interested in behavioral economics, AI and human decision-making, and fintech. Most of what I build sits where economics meets data: how people make choices, and how tools, including AI, change those choices.",
-  "intro": "I'm an economics student at Florida State University, with a minor in psychology, from Cali, Colombia. I'm interested in behavioral economics, AI and human decision-making, and fintech. My research usually starts from a claim that's spreading online: I trace it back to the papers and data, write up what holds and what doesn't, and build a small model so anyone can test the idea.",
+  "pitch": "I'm interested in behavioral economics, AI and human decision-making, and fintech. Most of what I build sits where economics meets data, looking at how people make choices and how tools (AI included) change them.",
+  "intro": "I'm an economics student at Florida State University, with a minor in psychology, from Cali, Colombia. My interests are behavioral economics, AI and human decision-making, and fintech. Most of my research starts from a claim that's spreading online. I trace it back to the papers and data, write up what holds and what doesn't, and build a small model so anyone can test the idea.",
   "photo": "images/portrait-verona-tall.jpg",
   "links": [
     {
@@ -169,7 +169,7 @@
     {
       "tab": "research",
       "title": "Research",
-      "intro": "Case studies that start from a popular claim and end with evidence and a working model.",
+      "intro": "Case studies that start from a popular claim and end with the evidence and a working model.",
       "projects": [
         {
           "repo": "free-massage-upsell-case-study",
@@ -180,13 +180,29 @@
             "pricing",
             "Python model"
           ],
-          "detail": "A viral reel told massage therapists to give away free sessions and pause halfway to sell the rest. Every piece of the tactic has real psychology behind it: zero price, reciprocity, a relaxed client, a good experience cut off in the middle. The weak spot is who free pulls in. In the model, choosing who gets the free session matters more than anything said on the table.",
+          "detail": "A viral reel told massage therapists to give away free sessions and pause halfway to sell the rest. Each piece of the tactic has real psychology behind it, from the pull of a zero price to reciprocity and a relaxed client whose good experience gets cut off in the middle. But the weak spot is who free pulls in. In the model, choosing who gets the free session matters more than anything said on the table.",
           "built": [
             "Reviewed 15 sources, from the zero-price effect to Groupon retention data",
             "Built a 12-month funnel model comparing four pricing strategies",
             "Adapted it to a dog-daycare business as a second case"
           ],
           "featured": true
+        },
+        {
+          "repo": "mcdonalds-balloon-reciprocity-case-study",
+          "title": "The McDonald's balloon experiment",
+          "summary": "Does a gift work better before the purchase than after?",
+          "tags": [
+            "psychology",
+            "reciprocity",
+            "Python model"
+          ],
+          "detail": "Robert Cialdini says families who got a balloon on the way into McDonald's spent 25% more than those who got it on the way out. The test seems to have happened, but its data was never published. But the principle underneath holds up better than the number. In peer-reviewed field studies, a gift that comes before the decision pulls harder than one that comes after it.",
+          "built": [
+            "Traced the 25% figure back to its unpublished source",
+            "Fitted a decay curve to field-study data on how long reciprocity lasts",
+            "Simulated how often a small store test shows a 25% gap by chance"
+          ]
         },
         {
           "repo": "hispanic-economy-planners-case-study",
@@ -226,7 +242,7 @@
             "agritech",
             "unit economics"
           ],
-          "detail": "India doesn't lack cold storage. It lacks the first mile: pre-cooling, packing and refrigerated trucks between farm and store. A shared solar cold room helps, but on storage fees alone it barely pays back. The opportunity is running it as the entry point to a chain.",
+          "detail": "India's cold-storage capacity is mostly fine. The gap is the first mile between farm and store, meaning pre-cooling, packing and refrigerated trucks. A shared solar cold room helps, but on storage fees alone it barely pays back, so the better business is running it as the entry point to a chain.",
           "built": [
             "Pinned the cold-chain gap on the first mile, not storage",
             "Built a payback model for a pay-per-crate cold room",
@@ -242,7 +258,7 @@
             "law",
             "simulation"
           ],
-          "detail": "Why the Vanderbilt fortune vanished, what the \"Rockefeller Waterfall\" structure really is, and how it could be adapted under Colombian law. Written in English and Spanish. Educational research, not financial or legal advice.",
+          "detail": "Why the Vanderbilt fortune vanished, what the \"Rockefeller Waterfall\" structure really is, and how it could be adapted under Colombian law. The simulation's main lesson surprised me: spending discipline matters more than any legal structure. Written in English and Spanish. Educational research, not financial or legal advice.",
           "built": [
             "Compared the Vanderbilt and Rockefeller histories",
             "Mapped the structure onto Colombian legal tools",
@@ -257,7 +273,7 @@
             "finance",
             "data analysis"
           ],
-          "detail": "Tests a viral \"buy Chinese stocks now\" thesis by comparing China ETFs (MCHI, FXI, KWEB, ASHR) with the S&P 500, and explains how Latin American investors could access them. Educational research, not investment advice.",
+          "detail": "Tests a viral \"buy Chinese stocks now\" thesis by comparing China ETFs (MCHI, FXI, KWEB, ASHR) with the S&P 500 after the reel was posted, and explains how Latin American investors could buy them. Educational research, not investment advice.",
           "built": [
             "Pulled and compared ETF performance data",
             "Weighed the thesis against the numbers",
@@ -336,16 +352,16 @@
         {
           "repo": "humanizer-skill",
           "title": "Humanizer",
-          "summary": "Strip AI-writing tells from a draft.",
+          "summary": "Edit AI writing habits out of a draft.",
           "tags": [
             "NLP",
             "writing"
           ],
-          "detail": "A Claude skill that edits AI-drafted text in three passes: find the tells, rewrite without them, report what changed. Research shows words like \"delve\" spiked after ChatGPT launched, but no list of tells can prove a text is AI. The goal is writing that reads well.",
+          "detail": "A Claude skill that edits AI-drafted text in three passes. It diagnoses the tells, rewrites without them, and reports what changed. In December 2026 I rebuilt it around newer research showing that expert readers judge structure and rhythm more than vocabulary. Claude's output now also carries an invisible watermark, which no style edit removes, so the skill is about how the writing reads and not about hiding where it came from.",
           "built": [
-            "Reviewed research on AI word frequency",
+            "Reviewed 2024–2026 studies on how people and detectors spot AI text",
             "Wrote a three-pass editing skill",
-            "Built a detector for the same tells"
+            "Built a checker for phrase tells and sentence rhythm"
           ]
         },
         {
