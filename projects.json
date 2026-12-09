@@ -174,15 +174,15 @@
         {
           "repo": "free-massage-upsell-case-study",
           "title": "The free massage upsell",
-          "summary": "Why who \"free\" attracts matters more than any sales script.",
+          "summary": "A free offer's real cost is who it brings in.",
           "tags": [
             "psychology",
             "pricing",
             "Python model"
           ],
-          "detail": "A viral reel told massage therapists to give away free sessions and pause halfway to sell the rest. Each piece of the tactic has real psychology behind it, from the pull of a zero price to reciprocity and a relaxed client whose good experience gets cut off in the middle. But the weak spot is who free pulls in. In the model, choosing who gets the free session matters more than anything said on the table.",
+          "detail": "A viral reel told massage therapists to give away free sessions and pause halfway to sell the rest. Most of the psychology behind it is real: a zero price, reciprocity and a relaxed client being asked mid-session. The weak spot is who free pulls in. Free-trial and daily-deal customers rarely come back at full price, and in my model who walks in matters more than anything said on the table.",
           "built": [
-            "Reviewed 15 sources, from the zero-price effect to Groupon retention data",
+            "Reviewed 17 sources, from the zero-price effect to Groupon retention data",
             "Built a 12-month funnel model comparing four pricing strategies",
             "Adapted it to a dog-daycare business as a second case"
           ],
@@ -197,16 +197,16 @@
             "reciprocity",
             "Python model"
           ],
-          "detail": "Robert Cialdini says families who got a balloon on the way into McDonald's spent 25% more than those who got it on the way out. The test seems to have happened, but its data was never published. But the principle underneath holds up better than the number. In peer-reviewed field studies, a gift that comes before the decision pulls harder than one that comes after it.",
+          "detail": "Robert Cialdini says families who got a balloon on the way into McDonald's spent 25% more than those who got it on the way out. The firm that ran it reports 8 test and 8 control restaurants for its series of experiments, but it hasn't published family counts or error bars for the balloon result. The principle holds up better than the number, though the evidence is indirect. A field experiment found a gift at the door raised spending, and a lab study found the pull of a favor fades within a week, so a gift after the purchase should do much less.",
           "apply": [
-            "Take a dog daycare. Most daycares already give things away, but usually after the sale: a treat bag once someone signs up, or a free bath after they buy a 20-day pack. The research says the same gift would do more while the owner is still deciding. The clearest moment is the trial day. Send the dog home clean, with a photo and a couple of lines about how its day went, before anyone brings up prices. Cialdini's point that a gift to the kid is a gift to the parent works just as well with dogs.",
-            "The second moment is when a pack is about to run out. In my model the pull of a gift loses about half its strength in five days, so a free nail trim a month before renewal is mostly wasted. Do it at pickup the week the pack runs low, right before you ask if they want another one. It has to feel like it's for the dog. If it starts to look like a sales move it can backfire.",
-            "One daycare can't split its locations the way McDonald's did, so I'd alternate instead: give first for a few weeks, go back to the usual way for a few weeks, and keep that up for two or three months. One good week on its own could easily be luck."
+            "Take a dog daycare. Most of them already give things away, but usually after the sale: a treat bag once someone signs up, or a free bath after they buy a 20-day pack. If the evidence carries over, the same gift would do more while the owner is still deciding. The clearest moment is the trial day. Send the dog home clean, with a photo and a couple of lines about how its day went, before anyone brings up prices. Cialdini's \"a gift to my child is a gift to me\" should carry over to dog owners.",
+            "The second moment is when a pack is about to run out. If the pull of a gift fades anywhere near as fast as the one study on timing suggests, a free nail trim a month before renewal is probably wasted. I'd do it at pickup the week the pack runs low, right before asking if they want another one. It has to feel like it's for the dog. If it starts to look like a sales move it can backfire.",
+            "One daycare can't split its locations the way McDonald's did, so I'd alternate by period instead. A few weeks of giving first, then a few weeks the usual way, repeated for two or three months. One good week on its own could easily be luck."
           ],
           "built": [
-            "Traced the 25% figure back to its unpublished source",
-            "Fitted a decay curve to field-study data on how long reciprocity lasts",
-            "Simulated how often a small store test shows a 25% gap by chance"
+            "Traced the 25% figure back to the consulting firm that ran the test",
+            "Fitted a decay curve to lab data on how long reciprocity lasts (Burger et al. 1997)",
+            "Simulated how often a store test of different sizes shows a 25% gap by chance"
           ]
         },
         {
@@ -288,14 +288,14 @@
         {
           "repo": "pairs-trading",
           "title": "Pairs trading research",
-          "summary": "Which popular stock pairs actually move together?",
+          "summary": "Which popular stock pairs move together over the long run?",
           "tags": [
             "statistics",
             "finance"
           ],
-          "detail": "A statistical pairs-trading analysis: testing whether two stocks move together over the long run and how fast the gap between them closes. The textbook Coca-Cola/Pepsi pair turns out not to be cointegrated. A backtest is the next step. Research, not financial advice.",
+          "detail": "I tested whether four popular stock pairs move together over the long run, and how fast the gap between them closes when it opens. Coca-Cola and Pepsi, the pair social media uses as the textbook example, aren't cointegrated at all, and Visa and Mastercard pass or fail depending on which stock goes first, despite a 0.99 correlation. A backtest is the next step. None of it is a recommendation to trade.",
           "built": [
-            "Ran Engle-Granger and ADF cointegration tests on four popular pairs",
+            "Ran Engle-Granger cointegration tests on four popular pairs, in both orderings",
             "Estimated hedge ratios and mean-reversion half-lives",
             "Showed why a rolling z-score alone is misleading"
           ]
