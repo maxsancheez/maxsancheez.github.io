@@ -87,7 +87,8 @@ p{text-wrap:pretty}
 
 /* lead (featured) entry */
 .lead{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:30px;align-items:center;width:100%;padding:0 0 30px;margin:0;border:0;border-bottom:1.5px solid var(--rule);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.lead img{display:block;width:100%;aspect-ratio:2/1;object-fit:cover;border-radius:3px}
+.lead img,.lead svg{display:block;width:100%;aspect-ratio:2/1;object-fit:cover;border-radius:3px}
+.pv svg,dialog svg{display:block;width:100%;height:auto;aspect-ratio:2/1;border-radius:3px}
 .lead .t{display:block;font:700 clamp(1.45rem,2.3vw,1.9rem)/1.12 var(--display);letter-spacing:-.025em;margin:10px 0 10px}
 .lead .s{display:block;color:var(--muted)}
 .go{display:inline-block;margin-top:14px;font-weight:700;color:var(--accent-ink)}
@@ -224,8 +225,16 @@ def e(s):
 
 
 def cover(p):
-    if p.get("repo") and os.path.exists(os.path.join(HERE, "covers", p["repo"] + ".svg")):
-        return f'covers/{p["repo"]}.svg'
+    """The picture for a project: its own photo ("image"), else a site-drawn cover in covers/site/
+    (inlined so it follows light and dark mode), else the repo's cover.svg. Returns HTML or ""."""
+    if p.get("image"):
+        return f'<img src="{e(p["image"])}" alt="{e(p.get("image_alt", ""))}" loading="lazy">'
+    if p.get("repo"):
+        site = os.path.join(HERE, "covers", "site", p["repo"] + ".svg")
+        if os.path.exists(site):
+            return open(site, encoding="utf-8").read()
+        if os.path.exists(os.path.join(HERE, "covers", p["repo"] + ".svg")):
+            return f'<img src="covers/{e(p["repo"])}.svg" alt="" loading="lazy">'
     return ""
 
 
@@ -239,10 +248,14 @@ def slug(p):
 
 def dialog(p, label):
     did = slug(p)
-    img = f'<img src="{e(cover(p))}" alt="">' if cover(p) else ""
+    img = cover(p)
     built = "".join(f"<li>{e(b)}</li>" for b in p.get("built", []))
-    link = (f'<div class="dactions"><a class="btn solid" href="{GH}{e(p["repo"])}">Read the full case study</a></div>'
-            if p.get("repo") else "")
+    acts = ""
+    if p.get("repo"):
+        acts += f'<a class="btn solid" href="{GH}{e(p["repo"])}">Read the full case study</a>'
+    if p.get("full_image"):
+        acts += f'<a class="btn{"" if acts else " solid"}" href="{e(p["full_image"])}" target="_blank" rel="noopener">See the full poster</a>'
+    link = f'<div class="dactions">{acts}</div>' if acts else ""
     return (f'<dialog id="{did}" aria-labelledby="{did}-t"><button class="dclose" type="button" aria-label="Close">×</button>'
             f'{img}<div class="dbody"><span class="mono">{e(label)}</span><h3 id="{did}-t">{e(p["title"])}</h3>'
             f'<p>{e(p["detail"])}</p>'
@@ -268,11 +281,11 @@ def work_section(n, s):
         dialogs.append(dialog(p, f'{s["title"]} · {num}'))
         if i == 1 and p.get("featured") and cover(p):
             body += (f'<button class="lead" type="button" data-open="{did}" aria-haspopup="dialog">'
-                     f'<img src="{e(cover(p))}" alt=""><span><span class="mono">{num} · Featured</span>'
+                     f'<span class="art">{cover(p)}</span><span><span class="mono">{num} · Featured</span>'
                      f'<span class="t">{e(p["title"])}</span><span class="s">{e(p["detail"])}</span>'
                      f'{tagline(p.get("tags", []))}<span class="go">Read more →</span></span></button>')
             continue
-        pv = f'<span class="pv" aria-hidden="true"><img src="{e(cover(p))}" alt="" loading="lazy"></span>' if cover(p) else ""
+        pv = f'<span class="pv" aria-hidden="true">{cover(p)}</span>' if cover(p) else ""
         items.append(f'<li><button class="entry" type="button" data-open="{did}" aria-haspopup="dialog">'
                      f'<span class="num">{num}</span><span><span class="t">{e(p["title"])}</span>'
                      f'<span class="s">{e(p["summary"])}</span>{tagline(p.get("tags", []))}</span>{pv}</button></li>')

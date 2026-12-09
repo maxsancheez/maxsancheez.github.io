@@ -172,6 +172,28 @@
       "intro": "Case studies that start from a popular claim and end with the evidence and a working model.",
       "projects": [
         {
+          "repo": "",
+          "title": "Can small businesses win AI search?",
+          "summary": "A research poster on generative engine optimization as a low-cost path to visibility.",
+          "detail": "A research poster for ENC 2135 at Florida State University Panama. Customers are starting to ask AI tools instead of scrolling through search results, and AI answers tend to favor names that are already visible. I asked whether a small business with no ad budget can still get named. I reviewed five academic studies, three computer-science experiments on AI search and recommendations and two economics studies on how online reviews affect demand. The answer is yes: clear, sourced content and strong reviews do more than ad spending.",
+          "built": [
+            "Found that when two products were identical, AI recommended the famous brand 100% of the time (Chu and Hou)",
+            "Found that adding sources, statistics and quotations raised a page's visibility in AI answers by up to 40%, while old SEO keyword stuffing did not help (Aggarwal et al.)",
+            "Showed that when every site used GEO, the 5th-ranked site gained 115% while the top site lost 30%",
+            "Showed that a rival with just a 0.1-star rating edge beat the famous brand 64–80% of the time, and one more Yelp star raised independent restaurants' revenue 5–9% (Chu and Hou; Luca)",
+            "Designed the poster and drew every chart myself, adapted from the studies' data"
+          ],
+          "tags": [
+            "AI search",
+            "GEO",
+            "literature review"
+          ],
+          "image": "images/research/geo-poster.jpg",
+          "image_alt": "Max standing next to his research poster, Can Small Businesses Win AI Search?",
+          "full_image": "images/research/geo-poster-full.jpg",
+          "featured": true
+        },
+        {
           "repo": "free-massage-upsell-case-study",
           "title": "The free massage upsell",
           "summary": "A free offer's real cost is who it brings in.",
@@ -185,8 +207,7 @@
             "Reviewed 17 sources, from the zero-price effect to Groupon retention data",
             "Built a 12-month funnel model comparing four pricing strategies",
             "Adapted it to a dog-daycare business as a second case"
-          ],
-          "featured": true
+          ]
         },
         {
           "repo": "mcdonalds-balloon-reciprocity-case-study",
