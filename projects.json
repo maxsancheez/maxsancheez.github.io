@@ -198,6 +198,11 @@
             "Python model"
           ],
           "detail": "Robert Cialdini says families who got a balloon on the way into McDonald's spent 25% more than those who got it on the way out. The test seems to have happened, but its data was never published. But the principle underneath holds up better than the number. In peer-reviewed field studies, a gift that comes before the decision pulls harder than one that comes after it.",
+          "apply": [
+            "Take a dog daycare. Most daycares already give things away, but usually after the sale: a treat bag once someone signs up, or a free bath after they buy a 20-day pack. The research says the same gift would do more while the owner is still deciding. The clearest moment is the trial day. Send the dog home clean, with a photo and a couple of lines about how its day went, before anyone brings up prices. Cialdini's point that a gift to the kid is a gift to the parent works just as well with dogs.",
+            "The second moment is when a pack is about to run out. In my model the pull of a gift loses about half its strength in five days, so a free nail trim a month before renewal is mostly wasted. Do it at pickup the week the pack runs low, right before you ask if they want another one. It has to feel like it's for the dog. If it starts to look like a sales move it can backfire.",
+            "One daycare can't split its locations the way McDonald's did, so I'd alternate instead: give first for a few weeks, go back to the usual way for a few weeks, and keep that up for two or three months. One good week on its own could easily be luck."
+          ],
           "built": [
             "Traced the 25% figure back to its unpublished source",
             "Fitted a decay curve to field-study data on how long reciprocity lasts",

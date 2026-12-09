@@ -245,7 +245,10 @@ def dialog(p, label):
             if p.get("repo") else "")
     return (f'<dialog id="{did}" aria-labelledby="{did}-t"><button class="dclose" type="button" aria-label="Close">×</button>'
             f'{img}<div class="dbody"><span class="mono">{e(label)}</span><h3 id="{did}-t">{e(p["title"])}</h3>'
-            f'<p>{e(p["detail"])}</p>' + (f'<h4 class="mono">What I did</h4><ul>{built}</ul>' if built else "")
+            f'<p>{e(p["detail"])}</p>'
+            + (f'<h4 class="mono">Using it in a business</h4>' + "".join(f"<p>{e(a)}</p>" for a in p["apply"])
+               if p.get("apply") else "")
+            + (f'<h4 class="mono">What I did</h4><ul>{built}</ul>' if built else "")
             + tagline(p.get("tags", [])) + link + "</div></dialog>")
 
 
